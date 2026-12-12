@@ -21,6 +21,9 @@ function validate(line: string): void {
   if (/[\r\n]/.test(line)) {
     throw new Error("excuse must be a single line");
   }
+  if (!/\b(blinking|devices|signal|router)\b/i.test(line)) {
+    throw new Error("excuse should sound like the router itself");
+  }
 }
 
 function main(): void {
