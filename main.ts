@@ -1,39 +1,57 @@
-// The Funniest One-Line Excuse Your Wi-Fi Gave for Dropping
-// ($2, make.fun) - one funny line, at most 200 characters, in the
-// router's own voice.
+// The router explains itself. One line, in the Wi-Fi's own
+// voice, pleading not guilty to dropping the connection: it
+// did not quit, it collapsed under the household.
 
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
-const EXCUSE =
-  "I didn't drop you - I fainted. Fourteen devices, a microwave next " +
-  "door, and your 4K video call all sat on my one blinking chest at once.";
+// Denial first, then the pile-up of culprits, then the blinking
+// light as the physical punchline.
+const ENTRY =
+  "I didn't drop you - I fainted. Fourteen devices, a microwave next door, and your 4K video call all sat on my one blinking chest at once.";
 
-const MAX_CHARS = 200;
+// Gate for this Mini: a single line of 1 to 200 characters.
+const GATE = { minChars: 1, maxChars: 200 } as const;
 
-function validate(line: string): void {
-  if (line.trim().length === 0) {
-    throw new Error("excuse must not be only whitespace");
+function checkEntry(text: string): void {
+  // Blank text has length but no excuse in it; reject it first.
+  if (text.trim().length === 0) {
+    throw new Error("entry is blank");
   }
-  if (line.length > MAX_CHARS) {
-    throw new Error(`excuse is ${line.length} chars, gate allows ${MAX_CHARS}`);
+  if (text.length < GATE.minChars || text.length > GATE.maxChars) {
+    throw new Error(
+      `entry length ${text.length} outside ${GATE.minChars}-${GATE.maxChars}`,
+    );
   }
-  if (/[\r\n]/.test(line)) {
-    throw new Error("excuse must be a single line");
+  if (/[\r\n]/.test(text)) {
+    throw new Error("entry must stay on one line");
   }
-  if (!/\b(blinking|devices|signal|router)\b/i.test(line)) {
-    throw new Error("excuse should sound like the router itself");
+  // No leading or trailing padding: the file holds the excuse
+  // itself, trimmed clean at both ends.
+  if (text !== text.trim()) {
+    throw new Error("entry must not start or end with whitespace");
+  }
+  // The speaker has to be the router, so demand at least one
+  // detail only the hardware would mention about itself.
+  if (!/\b(blinking|devices|microwave|signal)\b/i.test(text)) {
+    throw new Error("entry should sound like the router talking");
   }
 }
 
-function main(): void {
-  validate(EXCUSE);
-  const outDir = process.env.OUTPUT_DIR ?? "/output";
-  // The grader mounts /output, so create it if needed and overwrite
-  // the file inside; never delete the directory itself.
-  mkdirSync(outDir, { recursive: true });
-  writeFileSync(join(outDir, "entry.txt"), EXCUSE + "\n", "utf8");
-  console.log(`wrote excuse (${EXCUSE.length} chars)`);
+function emit(): void {
+  checkEntry(ENTRY);
+
+  // OUTPUT_DIR redirects local runs; without it the grader's
+  // mounted /output folder is the destination.
+  const targetDir = process.env.OUTPUT_DIR ?? "/output";
+
+  // Create the folder when missing and overwrite entry.txt in
+  // place. Never remove the folder itself — it is a mount point
+  // during grading and deleting it would fail the run.
+  mkdirSync(targetDir, { recursive: true });
+  writeFileSync(join(targetDir, "entry.txt"), `${ENTRY}\n`, "utf8");
+
+  console.log(`entry.txt written: ${ENTRY.length} chars`);
 }
 
-main();
+emit();
